@@ -1,0 +1,13 @@
+# Used by every integration test. The limits are very high so that normal tests never hit them.
+# RateLimitTest overrides these with low limits.
+app:
+  rate-limit:
+    anonymous-create:
+      capacity: 100000
+      period: 1h
+    user-create:
+      capacity: 100000
+      period: 1h
+    auth:
+      capacity: 100000
+      period: 1h

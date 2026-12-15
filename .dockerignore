@@ -1,0 +1,9 @@
+# Keep the build context small and keep local files out of the image
+target/
+.git/
+.idea/
+.vscode/
+*.iml
+.env
+.DS_Store
+Dockerfile

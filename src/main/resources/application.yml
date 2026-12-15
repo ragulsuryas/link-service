@@ -1,0 +1,47 @@
+spring:
+  application:
+    name: link-service
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/link_service}
+    username: ${DB_USERNAME:link_service}
+    password: ${DB_PASSWORD:link_service}
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # Flyway owns the schema; Hibernate only checks that entities match it
+
+  flyway:
+    enabled: true
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6380}
+      # Short timeouts: if Redis is slow or down, give up quickly and let the request through
+      timeout: 200ms
+      connect-timeout: 200ms
+
+server:
+  port: ${PORT:8081}   # Cloud Run sets PORT, locally it defaults to 8081
+
+app:
+  # Each rule means: "capacity" requests, refilled evenly over "period".
+  rate-limit:
+    enabled: true
+    anonymous-create:       # creating a link without logging in, per IP address
+      capacity: 10
+      period: 1h
+    user-create:            # creating a link while logged in, per user
+      capacity: 100
+      period: 1h
+    auth:                   # register and login, per IP address (also slows down password guessing)
+      capacity: 10
+      period: 15m
+  jwt:
+    ttl: 1h   # how long a login token stays valid
+  anonymous-link-ttl: 30d   # links created without logging in expire after at most this long
+  base-url: ${BASE_URL:http://localhost:8082}   # used to build the short URL, no trailing slash
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}   # web UI addresses allowed to call the API, comma separated
