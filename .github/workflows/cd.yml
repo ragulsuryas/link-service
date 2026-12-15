@@ -1,0 +1,44 @@
+name: CD
+
+# Runs after the CI workflow passes on main: builds the image and pushes it to Artifact Registry
+on:
+  workflow_run:
+    workflows: [CI]
+    branches: [main]
+    types: [completed]
+
+permissions:
+  contents: read
+  id-token: write   # lets the job log in to Google Cloud without a key
+
+env:
+  PROJECT_ID: airy-cogency-436510-t9
+  REGION: asia-southeast1
+  IMAGE: asia-southeast1-docker.pkg.dev/airy-cogency-436510-t9/url-shortener/link-service
+
+jobs:
+  push-image:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      # Log in with the GitHub identity. No password or key file is stored anywhere.
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/232775187141/locations/global/workloadIdentityPools/github/providers/github-provider
+          service_account: github-deployer@airy-cogency-436510-t9.iam.gserviceaccount.com
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Let docker push to Artifact Registry
+        run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
+
+      # The image is tagged with the commit, so every version can be traced back to its code
+      - name: Build image
+        run: docker build -t ${{ env.IMAGE }}:${{ github.event.workflow_run.head_sha }} .
+
+      - name: Push image
+        run: docker push ${{ env.IMAGE }}:${{ github.event.workflow_run.head_sha }}
