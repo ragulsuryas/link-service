@@ -55,4 +55,4 @@ jobs:
             --memory 512Mi \
             --allow-unauthenticated \
             --set-env-vars "^@^DB_URL=jdbc:postgresql://ep-solitary-shadow-bir52cm8.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require@DB_USERNAME=neondb_owner@REDIS_HOST=musical-ram-151518.upstash.io@REDIS_PORT=6379@REDIS_SSL=true@REDIS_TIMEOUT=500ms@BASE_URL=https://go.ragulsurya.site@CORS_ALLOWED_ORIGINS=http://localhost:5173,https://app.ragulsurya.site@CLIENT_IP_HEADER=X-Forwarded-For" \
-            --set-secrets "DB_PASSWORD=db-link-password:latest,JWT_PRIVATE_KEY=jwt-private-key:latest,REDIS_PASSWORD=redis-password:latest"
+            --set-secrets "DB_PASSWORD=db-link-password:latest,JWT_PRIVATE_KEY=jwt-private-key:latest,REDIS_PASSWORD=redis-password:latest,CODE_SHUFFLE_KEY=code-shuffle-key:latest"

@@ -11,6 +11,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.urlshortener.link.AbstractIntegrationTest;
 import com.urlshortener.link.TestAuth;
 import com.urlshortener.link.service.Base62;
+import com.urlshortener.link.service.CodeShuffler;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +29,9 @@ class ManageLinksTest extends AbstractIntegrationTest {
 
     @Autowired
     JdbcTemplate jdbc;
+
+    @Autowired
+    CodeShuffler shuffler;
 
     String alice;
     String bob;
@@ -139,6 +143,6 @@ class ManageLinksTest extends AbstractIntegrationTest {
     }
 
     private long rowsFor(String code) {
-        return jdbc.queryForObject("SELECT count(*) FROM links WHERE id = ?", Long.class, Base62.decode(code));
+        return jdbc.queryForObject("SELECT count(*) FROM links WHERE id = ?", Long.class, shuffler.unshuffle(Base62.decode(code)));
     }
 }

@@ -64,3 +64,10 @@ app:
   base-url: ${BASE_URL:http://localhost:8082}   # used to build the short URL, no trailing slash
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}   # web UI addresses allowed to call the API, comma separated
+  analytics:
+    base-url: ${ANALYTICS_URL:http://localhost:8083}   # where analytics-service runs
+    internal-key: ${ANALYTICS_INTERNAL_KEY:dev-internal-key}   # proves we may read stats. A long random value in the cloud
+    timeout: 2s   # a slow analytics-service must not make the stats page hang
+  # Secret for scrambling ids into codes. redirect-service must use the same value.
+  # The default is for local use only. In the cloud it comes from Secret Manager, and changing it breaks existing short links.
+  code-shuffle-key: ${CODE_SHUFFLE_KEY:dev-shuffle-key}

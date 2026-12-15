@@ -13,6 +13,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.urlshortener.link.AbstractIntegrationTest;
 import com.urlshortener.link.TestAuth;
 import com.urlshortener.link.service.Base62;
+import com.urlshortener.link.service.CodeShuffler;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,6 +34,9 @@ class LinkControllerTest extends AbstractIntegrationTest {
 
     @Autowired
     JdbcTemplate jdbc;
+
+    @Autowired
+    CodeShuffler shuffler;
 
     String token;
 
@@ -69,7 +73,7 @@ class LinkControllerTest extends AbstractIntegrationTest {
     void theLinkIsOwnedByTheLoggedInUser() throws Exception {
         String body = postLink("{\"longUrl\": \"https://example.com/owned\"}")
                 .andReturn().getResponse().getContentAsString();
-        long linkId = Base62.decode(JsonPath.read(body, "$.code"));
+        long linkId = shuffler.unshuffle(Base62.decode(JsonPath.read(body, "$.code")));
 
         Long ownerId = jdbc.queryForObject("SELECT owner_id FROM links WHERE id = ?", Long.class, linkId);
         Long userId = jdbc.queryForObject(
@@ -98,7 +102,7 @@ class LinkControllerTest extends AbstractIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.expiresAt").isNotEmpty())   // expires after 30 days
                 .andReturn().getResponse().getContentAsString();
-        long linkId = Base62.decode(JsonPath.read(body, "$.code"));
+        long linkId = shuffler.unshuffle(Base62.decode(JsonPath.read(body, "$.code")));
 
         Long ownerId = jdbc.queryForObject("SELECT owner_id FROM links WHERE id = ?", Long.class, linkId);
         assertThat(ownerId).isNull();

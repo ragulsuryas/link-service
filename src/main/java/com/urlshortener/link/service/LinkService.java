@@ -4,6 +4,7 @@ import com.urlshortener.link.config.LinkProperties;
 import com.urlshortener.link.dto.CreateLinkRequest;
 import com.urlshortener.link.constant.PageConstants;
 import com.urlshortener.link.dto.LinkPageResponse;
+import com.urlshortener.link.dto.LinkStatsResponse;
 import com.urlshortener.link.dto.LinkResponse;
 import com.urlshortener.link.exception.InvalidExpiryException;
 import com.urlshortener.link.exception.LinkNotFoundException;
@@ -22,15 +23,21 @@ public class LinkService {
     private final IdGenerator idGenerator;
     private final LinkRepository linkRepository;
     private final LinkProperties properties;
+    private final AnalyticsClient analyticsClient;
+    private final CodeShuffler codeShuffler;
 
     public LinkService(UrlValidator urlValidator,
                        IdGenerator idGenerator,
                        LinkRepository linkRepository,
-                       LinkProperties properties) {
+                       LinkProperties properties,
+                       AnalyticsClient analyticsClient,
+                       CodeShuffler codeShuffler) {
         this.urlValidator = urlValidator;
         this.idGenerator = idGenerator;
         this.linkRepository = linkRepository;
         this.properties = properties;
+        this.analyticsClient = analyticsClient;
+        this.codeShuffler = codeShuffler;
     }
 
     // Creates a short link for the given long URL. ownerId is empty when the caller is not logged in.
@@ -65,10 +72,17 @@ public class LinkService {
         linkRepository.delete(link);
     }
 
+    // Click numbers for one of the user's own links. Someone else's link looks the same as one that does not exist.
+    public LinkStatsResponse stats(long ownerId, String code) {
+        linkRepository.findByIdAndOwnerId(decodeOrNotFound(code), ownerId)
+                .orElseThrow(() -> new LinkNotFoundException("Link not found"));
+        return analyticsClient.fetchStats(code);
+    }
+
     // A code that is not valid Base62 can never exist, so it is simply "not found"
     private long decodeOrNotFound(String code) {
         try {
-            return Base62.decode(code);
+            return codeShuffler.unshuffle(Base62.decode(code));
         } catch (IllegalArgumentException e) {
             throw new LinkNotFoundException("Link not found");
         }
@@ -94,7 +108,7 @@ public class LinkService {
     }
 
     private LinkResponse toResponse(Link link) {
-        String code = Base62.encode(link.getId());
+        String code = Base62.encode(codeShuffler.shuffle(link.getId()));
         String shortUrl = properties.baseUrl() + "/" + code;
         return new LinkResponse(code, shortUrl, link.getLongUrl(), link.getCreatedAt(), link.getExpiresAt());
     }

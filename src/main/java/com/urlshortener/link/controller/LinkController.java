@@ -4,6 +4,7 @@ import com.urlshortener.link.dto.CreateLinkRequest;
 import com.urlshortener.link.constant.PageConstants;
 import com.urlshortener.link.dto.LinkPageResponse;
 import com.urlshortener.link.dto.LinkResponse;
+import com.urlshortener.link.dto.LinkStatsResponse;
 import com.urlshortener.link.service.LinkService;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -52,6 +53,12 @@ public class LinkController {
     public ResponseEntity<Void> delete(@AuthenticationPrincipal Jwt token, @PathVariable String code) {
         linkService.delete(userId(token), code);
         return ResponseEntity.noContent().build();
+    }
+
+    // Click numbers for one of the logged-in user's own links. 404 if it is not theirs, 503 if analytics is down.
+    @GetMapping("/{code}/stats")
+    public LinkStatsResponse stats(@AuthenticationPrincipal Jwt token, @PathVariable String code) {
+        return linkService.stats(userId(token), code);
     }
 
     private long userId(Jwt token) {

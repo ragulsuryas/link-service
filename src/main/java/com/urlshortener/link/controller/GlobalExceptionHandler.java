@@ -6,6 +6,7 @@ import com.urlshortener.link.exception.InvalidExpiryException;
 import com.urlshortener.link.exception.InvalidUrlException;
 import com.urlshortener.link.exception.LinkNotFoundException;
 import com.urlshortener.link.exception.RateLimitExceededException;
+import com.urlshortener.link.exception.StatsUnavailableException;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
@@ -39,6 +40,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ProblemDetail handleLinkNotFound(LinkNotFoundException e) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
         problem.setTitle("Link not found");
+        return problem;
+    }
+
+    @ExceptionHandler(StatsUnavailableException.class)
+    public ProblemDetail handleStatsUnavailable(StatsUnavailableException e) {
+        log.warn("Stats unavailable: {}", e.getCause() == null ? e.getMessage() : e.getCause().getMessage());
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
+        problem.setTitle("Stats unavailable");
         return problem;
     }
 

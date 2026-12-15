@@ -40,12 +40,15 @@ class LinkServiceTest {
     @Mock
     LinkRepository linkRepository;
 
+    @Mock
+    AnalyticsClient analyticsClient;
+
     LinkService linkService;
 
     @BeforeEach
     void setUp() {
         LinkProperties properties = new LinkProperties("https://sho.rt", Duration.ofDays(30));
-        linkService = new LinkService(urlValidator, idGenerator, linkRepository, properties);
+        linkService = new LinkService(urlValidator, idGenerator, linkRepository, properties, analyticsClient, new CodeShuffler("test-key"));
     }
 
     @Test
@@ -54,8 +57,8 @@ class LinkServiceTest {
 
         LinkResponse response = linkService.create(new CreateLinkRequest("https://example.com/page", null), OWNER_ID);
 
-        assertThat(response.code()).isEqualTo("10");
-        assertThat(response.shortUrl()).isEqualTo("https://sho.rt/10");
+        assertThat(response.code()).isEqualTo(Base62.encode(new CodeShuffler("test-key").shuffle(62)));   // id 62, scrambled
+        assertThat(response.shortUrl()).isEqualTo("https://sho.rt/" + response.code());
         assertThat(response.longUrl()).isEqualTo("https://example.com/page");
         assertThat(response.createdAt()).isNotNull();
         assertThat(response.expiresAt()).isNull();
