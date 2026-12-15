@@ -40,4 +40,12 @@ class ClientIpResolverTest {
 
         assertThat(new ClientIpResolver("").resolve(request)).isEqualTo("127.0.0.1");
     }
+
+    @Test
+    void usesTheLastEntryOfAForwardedForList() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader("X-Forwarded-For", "6.6.6.6, 198.51.100.9");   // first is faked by the client, last added by the proxy
+
+        assertThat(new ClientIpResolver("X-Forwarded-For").resolve(request)).isEqualTo("198.51.100.9");
+    }
 }

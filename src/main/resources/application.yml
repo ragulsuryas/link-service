@@ -59,7 +59,7 @@ app:
   jwt:
     ttl: 1h   # how long a login token stays valid
     private-key: ${JWT_PRIVATE_KEY:}   # RSA private key (PEM). Empty means a temporary key, for local use only
-  client-ip-header: ${CLIENT_IP_HEADER:}   # e.g. CF-Connecting-IP behind Cloudflare. Only set it when requests can reach the service only through that proxy
+  client-ip-header: ${CLIENT_IP_HEADER:}   # e.g. X-Forwarded-For on Cloud Run (last entry is used). Only set it when requests can reach the service only through that proxy
   anonymous-link-ttl: 30d   # links created without logging in expire after at most this long
   base-url: ${BASE_URL:http://localhost:8082}   # used to build the short URL, no trailing slash
   cors:
