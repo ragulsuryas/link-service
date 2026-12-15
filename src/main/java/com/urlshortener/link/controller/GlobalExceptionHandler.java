@@ -4,6 +4,7 @@ import com.urlshortener.link.exception.EmailAlreadyExistsException;
 import com.urlshortener.link.exception.InvalidCredentialsException;
 import com.urlshortener.link.exception.InvalidExpiryException;
 import com.urlshortener.link.exception.InvalidUrlException;
+import com.urlshortener.link.exception.LinkNotFoundException;
 import com.urlshortener.link.exception.RateLimitExceededException;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
@@ -32,6 +33,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(InvalidExpiryException.class)
     public ProblemDetail handleInvalidExpiry(InvalidExpiryException e) {
         return badRequest("Invalid expiry", e.getMessage());
+    }
+
+    @ExceptionHandler(LinkNotFoundException.class)
+    public ProblemDetail handleLinkNotFound(LinkNotFoundException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+        problem.setTitle("Link not found");
+        return problem;
     }
 
     @ExceptionHandler(EmailAlreadyExistsException.class)

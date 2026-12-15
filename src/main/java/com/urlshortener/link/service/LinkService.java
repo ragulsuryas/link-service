@@ -2,11 +2,17 @@ package com.urlshortener.link.service;
 
 import com.urlshortener.link.config.LinkProperties;
 import com.urlshortener.link.dto.CreateLinkRequest;
+import com.urlshortener.link.constant.PageConstants;
+import com.urlshortener.link.dto.LinkPageResponse;
 import com.urlshortener.link.dto.LinkResponse;
 import com.urlshortener.link.exception.InvalidExpiryException;
+import com.urlshortener.link.exception.LinkNotFoundException;
 import com.urlshortener.link.model.Link;
 import com.urlshortener.link.repository.LinkRepository;
 import java.time.Instant;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -38,6 +44,34 @@ public class LinkService {
         linkRepository.save(link);
 
         return toResponse(link);
+    }
+
+    // One page of the user's own links, newest first. Page numbers start at 0.
+    public LinkPageResponse list(long ownerId, int page, int size) {
+        int safePage = Math.max(0, page);
+        int safeSize = Math.min(Math.max(1, size), PageConstants.MAX_PAGE_SIZE);
+        PageRequest request = PageRequest.of(safePage, safeSize, Sort.by("createdAt").descending());
+
+        Page<Link> links = linkRepository.findByOwnerId(ownerId, request);
+        return new LinkPageResponse(
+                links.map(this::toResponse).getContent(), safePage, safeSize, links.getTotalElements());
+    }
+
+    // Deletes one of the user's own links. Someone else's link looks the same as one that does not exist.
+    // Redirect-service may keep serving a deleted link from its cache for a few minutes.
+    public void delete(long ownerId, String code) {
+        Link link = linkRepository.findByIdAndOwnerId(decodeOrNotFound(code), ownerId)
+                .orElseThrow(() -> new LinkNotFoundException("Link not found"));
+        linkRepository.delete(link);
+    }
+
+    // A code that is not valid Base62 can never exist, so it is simply "not found"
+    private long decodeOrNotFound(String code) {
+        try {
+            return Base62.decode(code);
+        } catch (IllegalArgumentException e) {
+            throw new LinkNotFoundException("Link not found");
+        }
     }
 
     private void checkExpiryIsInTheFuture(Instant expiresAt) {
