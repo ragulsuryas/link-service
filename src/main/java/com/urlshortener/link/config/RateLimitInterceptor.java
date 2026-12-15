@@ -22,10 +22,13 @@ public class RateLimitInterceptor implements HandlerInterceptor {
 
     private final RateLimiter rateLimiter;
     private final RateLimitProperties properties;
+    private final ClientIpResolver clientIpResolver;
 
-    public RateLimitInterceptor(RateLimiter rateLimiter, RateLimitProperties properties) {
+    public RateLimitInterceptor(RateLimiter rateLimiter, RateLimitProperties properties,
+                                ClientIpResolver clientIpResolver) {
         this.rateLimiter = rateLimiter;
         this.properties = properties;
+        this.clientIpResolver = clientIpResolver;
     }
 
     @Override
@@ -56,7 +59,7 @@ public class RateLimitInterceptor implements HandlerInterceptor {
 
         String path = request.getRequestURI();
         if (path.startsWith(AUTH_PATH_PREFIX)) {
-            return Optional.of(new Limit("auth:" + clientIp(request), properties.auth()));
+            return Optional.of(new Limit("auth:" + clientIpResolver.resolve(request), properties.auth()));
         }
         if (path.equals(CREATE_LINK_PATH)) {
             return Optional.of(createLinkLimit(request));
@@ -70,7 +73,7 @@ public class RateLimitInterceptor implements HandlerInterceptor {
         if (userId.isPresent()) {
             return new Limit("user-create:" + userId.get(), properties.userCreate());
         }
-        return new Limit("anonymous-create:" + clientIp(request), properties.anonymousCreate());
+        return new Limit("anonymous-create:" + clientIpResolver.resolve(request), properties.anonymousCreate());
     }
 
     private Optional<String> loggedInUserId() {
@@ -79,12 +82,6 @@ public class RateLimitInterceptor implements HandlerInterceptor {
             return Optional.of(jwtAuthentication.getToken().getSubject());
         }
         return Optional.empty();
-    }
-
-    // TODO: behind a proxy or load balancer this is the proxy's address. When we deploy, read the
-    //  forwarded address, and only trust it from our own proxy, or clients could fake it.
-    private String clientIp(HttpServletRequest request) {
-        return request.getRemoteAddr();
     }
 
     private record Limit(String clientKey, Rule rule) {
