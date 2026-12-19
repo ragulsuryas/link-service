@@ -65,6 +65,18 @@
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
+        <!-- Metrics in the format Prometheus reads (the endpoint itself is switched on by MANAGEMENT_ENDPOINTS) -->
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
+        </dependency>
+
+        <!-- Traces and logs: spans for each request, exported with OpenTelemetry (off unless TRACES_EXPORT and LOGS_EXPORT are true) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-opentelemetry</artifactId>
+        </dependency>
+
         <!-- Circuit breaker (the plain library, no Spring integration needed) -->
         <dependency>
             <groupId>io.github.resilience4j</groupId>

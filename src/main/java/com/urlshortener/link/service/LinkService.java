@@ -10,6 +10,7 @@ import com.urlshortener.link.exception.InvalidExpiryException;
 import com.urlshortener.link.exception.LinkNotFoundException;
 import com.urlshortener.link.model.Link;
 import com.urlshortener.link.repository.LinkRepository;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Instant;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -25,19 +26,22 @@ public class LinkService {
     private final LinkProperties properties;
     private final AnalyticsClient analyticsClient;
     private final CodeShuffler codeShuffler;
+    private final MeterRegistry meterRegistry;
 
     public LinkService(UrlValidator urlValidator,
                        IdGenerator idGenerator,
                        LinkRepository linkRepository,
                        LinkProperties properties,
                        AnalyticsClient analyticsClient,
-                       CodeShuffler codeShuffler) {
+                       CodeShuffler codeShuffler,
+                       MeterRegistry meterRegistry) {
         this.urlValidator = urlValidator;
         this.idGenerator = idGenerator;
         this.linkRepository = linkRepository;
         this.properties = properties;
         this.analyticsClient = analyticsClient;
         this.codeShuffler = codeShuffler;
+        this.meterRegistry = meterRegistry;
     }
 
     // Creates a short link for the given long URL. ownerId is empty when the caller is not logged in.
@@ -49,6 +53,7 @@ public class LinkService {
         long id = idGenerator.nextId();
         Link link = new Link(id, request.longUrl(), Instant.now(), expiresAt, ownerId);
         linkRepository.save(link);
+        meterRegistry.counter("links.shortened", "owner", ownerId == null ? "anonymous" : "user").increment();
 
         return toResponse(link);
     }

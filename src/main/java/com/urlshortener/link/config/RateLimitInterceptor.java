@@ -4,6 +4,7 @@ import com.urlshortener.link.config.RateLimitProperties.Rule;
 import com.urlshortener.link.exception.RateLimitExceededException;
 import com.urlshortener.link.service.RateLimitResult;
 import com.urlshortener.link.service.RateLimiter;
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.Optional;
@@ -23,12 +24,14 @@ public class RateLimitInterceptor implements HandlerInterceptor {
     private final RateLimiter rateLimiter;
     private final RateLimitProperties properties;
     private final ClientIpResolver clientIpResolver;
+    private final MeterRegistry meterRegistry;
 
     public RateLimitInterceptor(RateLimiter rateLimiter, RateLimitProperties properties,
-                                ClientIpResolver clientIpResolver) {
+                                ClientIpResolver clientIpResolver, MeterRegistry meterRegistry) {
         this.rateLimiter = rateLimiter;
         this.properties = properties;
         this.clientIpResolver = clientIpResolver;
+        this.meterRegistry = meterRegistry;
     }
 
     @Override
@@ -47,6 +50,8 @@ public class RateLimitInterceptor implements HandlerInterceptor {
     private void check(Limit limit) {
         RateLimitResult result = rateLimiter.tryAcquire(limit.clientKey(), limit.rule());
         if (!result.allowed()) {
+            // the part of the key before the colon names the rule, e.g. "anonymous-create"
+            meterRegistry.counter("ratelimit.rejected", "rule", limit.clientKey().substring(0, limit.clientKey().indexOf(':'))).increment();
             throw new RateLimitExceededException(result.retryAfterSeconds());
         }
     }

@@ -48,7 +48,7 @@ class LinkServiceTest {
     @BeforeEach
     void setUp() {
         LinkProperties properties = new LinkProperties("https://sho.rt", Duration.ofDays(30));
-        linkService = new LinkService(urlValidator, idGenerator, linkRepository, properties, analyticsClient, new CodeShuffler("test-key"));
+        linkService = new LinkService(urlValidator, idGenerator, linkRepository, properties, analyticsClient, new CodeShuffler("test-key"), new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
     }
 
     @Test
